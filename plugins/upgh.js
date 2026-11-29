@@ -2,8 +2,8 @@ const fetch = require('node-fetch')
 const AdmZip = (() => { try { return require('adm-zip'); } catch { return require('/home/container/node_modules/adm-zip/adm-zip.js'); } })()
 const { downloadContentFromMessage } = require('@adiwajshing/baileys')
 
-const GH_TOKEN = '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'
-const GH_OWNER = 'ziaulhaq120'
+const GH_TOKEN = 'MASUKAN TOKEN GH KALIAN DISINI'
+const GH_OWNER = 'MASUKAN USERNAME GH KALIAN DISINI'
 const GH_BRANCH = global.ghBranch || process.env.GH_BRANCH || 'main'
 const CONCURRENCY = 3
 const STEP_DELAY_MS = 60
