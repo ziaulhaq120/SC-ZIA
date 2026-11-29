@@ -28,8 +28,7 @@ Jalankan `node index.js [opsi]` sesuai kebutuhan:
 - `--self` — Mode khusus owner dan bot
 - `--public` — Mode publik untuk semua pengguna
 - `--autoread` — Otomatis menandai pesan masuk sebagai terbaca
-- `--restrict` — Mengaktifkan perintah moderasi grup (`add`, `kick`, dll.)
-- `--db <url>` — Menggunakan database eksternal (MongoDB/Cloud)
+- `--restrict` — Mengaktifkan perintah moderasi grup (`add`, `kick`, dll.
 
 ## Konfigurasi
 Sesuaikan pengaturan owner, nomor bot, nama bot, serta API key pada file `config.js` sebelum menjalankan bot.
