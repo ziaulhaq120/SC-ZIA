@@ -1,3 +1,5 @@
+//wm:zia ulhaq
+
 const fetch = require('node-fetch')
 const AdmZip = (() => { try { return require('adm-zip'); } catch { return require('/home/container/node_modules/adm-zip/adm-zip.js'); } })()
 const { downloadContentFromMessage } = require('@adiwajshing/baileys')
