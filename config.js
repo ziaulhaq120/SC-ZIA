@@ -10,3 +10,8 @@ global.wait = "_*Tunggu sedang di proses...*_";
 global.stiker_wait = "*⫹⫺ Stiker sedang dibuat...*";
 global.eror = "_*Server Error*_";
 global.multiplier = 69
+
+// ID NEWSLETTER / CHANNEL
+global.idch = '120363407282646808@newsletter'
+global.chId = global.idch
+global.newsletterId = global.idch
