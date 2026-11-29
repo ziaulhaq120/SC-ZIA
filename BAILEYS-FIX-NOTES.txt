@@ -1,6 +1,6 @@
-ZIA-MD Baileys
+ZIA-MD Baileys @rexxhayanasi/elaina-baileys
 
-- Package alias retained: @adiwajshing/baileys = npm:baileys
+- Package @rexxhayanasi/elaina-baileys retained: @adiwajshing/baileys = npm:baileys
 - Dependencies sorted alphabetically.
 - lib/simple.js now exposes a readiness promise.
 - main.js waits for lib/simple.js before loading plugins and creating the socket.
