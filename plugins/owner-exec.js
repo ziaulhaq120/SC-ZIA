@@ -1,5 +1,3 @@
-'use strict'
-
 const util = require('util')
 
 class CustomArray extends Array {
@@ -15,6 +13,11 @@ const handler = async (m, context = {}) => {
     const conn = context.conn || this
     const args = Array.isArray(context.args) ? context.args : []
     const groupMetadata = context.groupMetadata
+
+    if (!(context.isROwner || context.isOwner)) {
+        await conn.reply(m.chat, 'Perintah ini hanya dapat digunakan oleh _*OWWNER!1!1!*_', m)
+        return
+    }
 
     const rawText = typeof m.text === 'string' ? m.text : String(context.text || '')
     const prefixMatch = rawText.match(/^(?:=>|>)[	 ]*/)
@@ -93,14 +96,13 @@ handler.help = ['> <kode>', '=> <kode>']
 handler.tags = ['advanced']
 handler.customPrefix = /^(?:=>|>)[	 ]*/
 handler.command = /(?:)/i
-handler.rowner = false
-handler.owner = false
+handler.rowner = true
+handler.owner = true
 handler.mods = false
 handler.premium = false
 handler.group = false
 handler.private = false
 handler.admin = false
 handler.botAdmin = false
-handler.fail = null
 
 module.exports = handler

@@ -1,5 +1,3 @@
-// Thanks To Kasan
-
 const didyoumean = require('didyoumean')
 const similarity = require('similarity')
 
