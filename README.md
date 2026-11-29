@@ -31,7 +31,7 @@ Jalankan `node index.js [opsi]` sesuai kebutuhan:
 - `--restrict` — Mengaktifkan perintah moderasi grup (`add`, `kick`, dll.
 
 ## Konfigurasi
-Sesuaikan pengaturan owner, nomor bot, nama bot, serta API key pada file `config.js` sebelum menjalankan bot.
+Sesuaikan pengaturan owner, nomor bot, nama bot pada file `config.js` sebelum menjalankan bot.
 
 ## Contact Admin
 Hubungi admin melalui WhatsApp untuk pertanyaan, bantuan teknis, atau informasi pembaruan script:
