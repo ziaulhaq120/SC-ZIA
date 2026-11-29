@@ -1,3 +1,4 @@
+```
 /**
  * ============================================================================
  * Last Updated : 2026-11-25
@@ -8,6 +9,9 @@
 
 const simple = require('./lib/simple')
 const util = require('util')
+const fs = require('fs')
+const path = require('path')
+const chalk = require('chalk')
 
 const isNumber = x => typeof x === 'number' && !isNaN(x)
 const delay = ms => isNumber(ms) && new Promise(resolve => setTimeout(resolve, ms))
@@ -61,26 +65,26 @@ module.exports = {
             }
         } catch {}
 
-                    if (!(global.prefix instanceof RegExp || Array.isArray(global.prefix) || typeof global.prefix === 'string')) {
+        try {
+            if (!(global.prefix instanceof RegExp || Array.isArray(global.prefix) || typeof global.prefix === 'string')) {
                 global.prefix = /^[°•π÷×¶∆£¢€¥®™+✓_=|~!?@#$%^&.©^]/;
             }
             if (typeof global.db !== 'object' || !global.db) global.db = { data: { users: {}, chats: {}, stats: {}, settings: {} } };
             if (typeof global.db.data !== 'object' || !global.db.data) global.db.data = { users: {}, chats: {}, stats: {}, settings: {} };
-        if (global.db.data == null) await loadDatabase()
-        this.msgqueque = this.msgqueque || []
-        if (!chatUpdate) return
-        if (Array.isArray(chatUpdate.messages) && chatUpdate.messages.length > 1) console.log(chatUpdate.messages)
-        
-        if (!Array.isArray(chatUpdate.messages) || !chatUpdate.messages.length) return
-        let m = chatUpdate.messages[chatUpdate.messages.length - 1]
-        if (!m) return
+            if (global.db.data == null && typeof loadDatabase === 'function') await loadDatabase()
+            this.msgqueque = this.msgqueque || []
+            if (!chatUpdate) return
+            if (Array.isArray(chatUpdate.messages) && chatUpdate.messages.length > 1) console.log(chatUpdate.messages)
 
-        // 1. FILTER PESAN LAMA (ANTI SPAM SAAT RESTART)
-        const botStartTime = global.timestamp.start.getTime() / 1000
-        const msgTime = m.messageTimestamp
-        if (msgTime < botStartTime - 30) return 
+            if (!Array.isArray(chatUpdate.messages) || !chatUpdate.messages.length) return
+            let m = chatUpdate.messages[chatUpdate.messages.length - 1]
+            if (!m) return
 
-        try {
+            // 1. FILTER PESAN LAMA (ANTI SPAM SAAT RESTART)
+            const botStartTime = global.timestamp?.start?.getTime ? global.timestamp.start.getTime() / 1000 : 0
+            const msgTime = m.messageTimestamp
+            if (botStartTime && msgTime < botStartTime - 30) return
+
             m = simple.smsg(this, m) || m
             if (!m) return
 
@@ -156,10 +160,10 @@ module.exports = {
                 }
             } catch {}
             if (!m) return
-            
+
             m.exp = 0
             m.limit = false
-            
+
             try {
                 let user = global.db.data.users[m.sender]
                 if (typeof user !== 'object') global.db.data.users[m.sender] = {}
@@ -196,7 +200,7 @@ module.exports = {
                     if (!isNumber(user.petani)) user.petani = 0
                     if (!isNumber(user.montir)) user.montir = 0
                     if (!isNumber(user.kuli)) user.kuli = 0
-                    if (!isNumber(user.trofi)) user.trofi= 0
+                    if (!isNumber(user.trofi)) user.trofi = 0
                     if (!user.rtrofi) user.rtrofi = 'Perunggu'
                     if (!isNumber(user.troopcamp)) user.troopcamp = 0
                     if (!isNumber(user.coin)) user.coin = 0
@@ -219,7 +223,7 @@ module.exports = {
                     if (!isNumber(user.bisnis)) user.bisnis = 0
                     if (!isNumber(user.lastmancing)) user.lastmancing = 0
                     if (!isNumber(user.money)) user.money = 0
-                    if (!isNumber(user.rumahsakit)) user.rumahsakit= 0
+                    if (!isNumber(user.rumahsakit)) user.rumahsakit = 0
                     if (!isNumber(user.fortress)) user.fortress = 0
                     if (!isNumber(user.shield)) user.shield = false
                     if (!isNumber(user.pertanian)) user.pertanian = 0
@@ -230,9 +234,9 @@ module.exports = {
                     if (!isNumber(user.chip)) user.chip = 0
                     if (!isNumber(user.tiketcoin)) user.tiketcoin = 0
                     if (!isNumber(user.poin)) user.poin = 0
-                    if (!isNumber (user.lastbossbattle)) user.lastbossbattle = 0
-                    if (!isNumber (user.bank)) user.bank = 0
-                    if (!isNumber (user.balance)) user.balance = 0
+                    if (!isNumber(user.lastbossbattle)) user.lastbossbattle = 0
+                    if (!isNumber(user.bank)) user.bank = 0
+                    if (!isNumber(user.balance)) user.balance = 0
                     if (!isNumber(user.botol)) user.botol = 0
                     if (!isNumber(user.kardus)) user.kardus = 0
                     if (!isNumber(user.kaleng)) user.kaleng = 0
@@ -379,13 +383,13 @@ module.exports = {
                     if (!isNumber(user.makanangriffin)) user.makanangriffin = 0
                     if (!isNumber(user.makananserigala)) user.makananserigala = 0
                     if (!isNumber(user.makanancentaur)) user.makanancentaur = 0
-                    if (!'Banneduser' in user) user.Banneduser = false
-                    if (!'BannedReason' in user) user.BannedReason = ''
+                    if (!('Banneduser' in user)) user.Banneduser = false
+                    if (!('BannedReason' in user)) user.BannedReason = ''
                     if (!isNumber(user.warn)) user.warn = 0
                     if (!('banned' in user)) user.banned = false
                     if (!isNumber(user.bannedTime)) user.bannedTime = 0
                     if (!isNumber(user.afk)) user.afk = -1
-                    if (!'afkReason' in user) user.afkReason = ''
+                    if (!('afkReason' in user)) user.afkReason = ''
                     if (!isNumber(user.healthmonster)) user.healthmonster = 0
                     if (!isNumber(user.anakkucing)) user.anakkucing = 0
                     if (!isNumber(user.anakkuda)) user.anakkuda = 0
@@ -416,7 +420,7 @@ module.exports = {
                     if (!isNumber(user.paus)) user.paus = 0
                     if (!isNumber(user.kepiting)) user.kepiting = 0
                     if (!isNumber(user.gurita)) user.gurita = 0
-                    if (!isNumber(user.cumi)) user.cumi= 0
+                    if (!isNumber(user.cumi)) user.cumi = 0
                     if (!isNumber(user.buntal)) user.buntal = 0
                     if (!isNumber(user.dory)) user.dory = 0
                     if (!isNumber(user.lumba)) user.lumba = 0
@@ -508,7 +512,7 @@ module.exports = {
                     if (!isNumber(user.antarpaket)) user.antarpaket = 0
                     if (!user.lbars) user.lbars = '[▒▒▒▒▒▒▒▒▒]'
                     if (!user.premium) user.premium = false
-                    if (!user.premiumTime) user.premiumTime= 0
+                    if (!user.premiumTime) user.premiumTime = 0
                     if (!user.vip) user.vip = 'tidak'
                     if (!isNumber(user.vipPoin)) user.vipPoin = 0
                     if (!user.role) user.role = 'Newbie ㋡'
@@ -549,7 +553,7 @@ module.exports = {
                     if (!isNumber(user.playButton)) user.playButton = 0
                 } else {
                     global.db.data.users[m.sender] = {
-                        taxi: 0, lasttaxi: 0, lastyoutuber: 0, subscribers: 0, viewers: 0, like: 0, playButton: 0, saldo: 0, pengeluaran: 0, healt: 100, health: 100, energi: 100, power: 100, title: '', haus: 100, laper: 100, tprem: 0, stamina : 100, level: 0, follow: 0, lastfollow: 0, followers: 0, pasangan: '', sahabat: '', location: 'Gubuk', titlein: 'Belum Ada', ultah: '', waifu: 'Belum Di Set', husbu: 'Belum Di Set', pc : 0, exp: 0, coin: 0, atm: 0, limit: 100, skata: 0, tigame: 999, lastclaim: 0, judilast: 0, lastnambang: 0, lastnebang: 0, lastmulung: 0, lastkerja: 0, lastmaling: 0, lastbunuhi: 0, lastbisnis: 0, lastberbisnis: 0, bisnis: 0, berbisnis: 0, lastmancing: 0, pancing: 0, pancingan: 0, totalPancingan: 0, kardus: 0, botol: 0, kaleng: 0, money: 0, litecoin: 0, chip: 0, tiketcoin: 0, poin: 0, bank: 0, balance: 0, diamond: 0, emerald: 0, rock: 0, wood: 0, berlian: 0, iron: 0, emas: 0, common: 0, uncommon: 0, mythic: 0, legendary: 0, rumahsakit: 0, tambang: 0, camptroops: 0, pertanian: 0, fortress: 0, trofi: 0, rtrofi: 'perunggu', makanan: 0, troopcamp: 0, shield: 0, arlok: 0, ojekk: 0, ojek: 0, lastngewe: 0, ngewe: 0, polisi: 0, pedagang: 0, dokter: 0, petani: 0, montir: 0, kuli: 0, korbanngocok: 0, coal: 0, korekapi: 0, ayambakar: 0, gulai: 0, rendang: 0, ayamgoreng: 0, oporayam: 0, steak: 0, babipanggang: 0, ikanbakar: 0, lelebakar: 0, nilabakar: 0, bawalbakar: 0, udangbakar: 0, pausbakar: 0, kepitingbakar: 0, soda: 0, vodka: 0, ganja: 0, bandage: 0, sushi: 0, roti: 0, ramuan: 0, lastramuanclaim: 0, gems: 0, cupon: 0, lastgemsclaim: 0, eleksirb: 0, penduduk: 0, archer: 0, shadow: 0, laststringclaim: 0, lastpotionclaim: 0, lastswordclaim: 0, lastweaponclaim: 0, lastironclaim: 0, lastmancingclaim: 0, anakpancingan: 0, as: 0, paus: 0, kepiting: 0, gurita: 0, cumi: 0, buntal: 0, dory: 0, lumba: 0, lobster: 0, hiu: 0, lele: 0, nila: 0, bawal: 0, udang: 0, ikan: 0, orca: 0, banteng: 0, harimau: 0, gajah: 0, kambing: 0, panda: 0, buaya: 0, kerbau : 0, sapi: 0, monyet : 0, babihutan: 0, babi: 0, ayam: 0, apel: 20, ayamb: 0, ayamg: 0, ssapi: 0, sapir: 0, leleb: 0, leleg: 0, esteh: 0, pet: 0, potion: 0, sampah: 0, kucing: 0, kucinglastclaim: 0, kucingexp: 0, kuda: 0, kudalastclaim: 0, rubah: 0, rubahlastclaim: 0, rubahexp: 0, anjing: 0, anjinglastclaim: 0, anjingexp: 0, naga: 0, nagalastclaim: 0, griffin: 0, griffinlastclaim: 0, centaur: 0, fightnaga: 0, centaurlastclaim: 0, serigala: 0, serigalalastclaim: 0, serigalaexp: 0, phonix: 0, phonixlastclaim: 0, phonixexp : 0, makanannaga: 0, makananphonix: 0, makanancentaur: 0, makananserigala: 0, Banneduser: false, BannedReason: '', banned: false, bannedTime: 0, warn: 0, afk: -1, afkReason: '', anakkucing: 0, anakkuda: 0, anakrubah: 0, anakanjing: 0, makananpet: 0, makananPet: 0, antispam: 0, antispamlastclaim: 0, kayu: 0, batu: 0, string: 0, umpan: 0, armor: 0, armordurability: 0, weapon: 0, weapondurability: 0, sword: 0, sworddurability: 0, pickaxe: 0, pickaxedurability: 0, fishingrod: 0, fishingroddurability: 0, katana: 0, katanadurability: 0, bow: 0, bowdurability: 0, kapak: 0, kapakdurability: 0, axe: 0, axedurability: 0, pisau: 0, pisaudurability: 0, kerjasatu: 0, kerjadua: 0, kerjatiga: 0, kerjaempat: 0, kerjalima: 0, kerjaenam: 0, kerjatujuh: 0, kerjadelapan: 0, kerjasembilan: 0, kerjasepuluh: 0, kerjasebelas: 0, kerjaduabelas: 0, kerjatigabelas: 0, kerjaempatbelas: 0, kerjalimabelas: 0, pekerjaansatu: 0, pekerjaandua: 0, pekerjaantiga: 0, pekerjaanempat: 0, pekerjaanlima: 0, pekerjaanenam: 0, pekerjaantujuh: 0, pekerjaandelapan: 0, pekerjaansembilan: 0, pekerjaansepuluh: 0, pekerjaansebelas: 0, pekerjaanduabelas: 0, pekerjaantigabelas: 0, pekerjaanempatbelas: 0, pekerjaanlimabelas: 0, lastadventure: 0, lastwar: 0, lastberkebon: 0, lastberburu: 0, lastbansos: 0, lastrampok: 0, lastkill: 0, lastfishing: 0, lastdungeon: 0, lastduel: 0, lastmining: 0, lasthourly: 0, lastdagang: 0, lasthunt: 0, lasthun : 0, lastweekly: 0, lastmonthly: 0, lastyearly: 0, lastjb: 0, lastrob: 0, lastdaang: 0, lastngojek: 0, lastgrab: 0, lastngocok: 0, lastturu: 0, lastseen: 0, lastSetStatus: 0, registered: false, apel: 20, mangga: 0, stroberi: 0, semangka: 0, jeruk: 0, semangka: 0, name: this.getName(m.sender), age: -1, regTime: -1, premiumDate: -1, premium: false, premiumTime: 0, vip: 'tidak', vipPoin: 0, job: 'Pengangguran', jobexp: 0, jail: false, penjara: false, antarpaket: 0, dirawat: false, lbars: '[▒▒▒▒▒▒▒▒▒]', role: 'Newbie ㋡', registered: false, name: this.getName(m.sender), age: -1, regTime: -1, autolevelup: true, lastIstigfar: 0, skill: "", korps: "", korpsgrade: "", demon: "", breaths: "", magic: "", darahiblis: 0, demonblood: 0, demonkill: 0, hashirakill: 0, alldemonkill: 0, allhashirakill: 0, attack: 0, speed: 0, strenght: 0, defense: 0, regeneration: 0, ovo: 0, dana: 0, gopay: 0, lastngaji: 0, lastlonte: 0, lastkoboy: 0, lastdate: 0, lasttambang: 0, lastngepet: 0,
+                        taxi: 0, lasttaxi: 0, lastyoutuber: 0, subscribers: 0, viewers: 0, like: 0, playButton: 0, saldo: 0, pengeluaran: 0, healt: 100, health: 100, energi: 100, power: 100, title: '', haus: 100, laper: 100, tprem: 0, stamina: 100, level: 0, follow: 0, lastfollow: 0, followers: 0, pasangan: '', sahabat: '', location: 'Gubuk', titlein: 'Belum Ada', ultah: '', waifu: 'Belum Di Set', husbu: 'Belum Di Set', pc: 0, exp: 0, coin: 0, atm: 0, limit: 100, skata: 0, tigame: 999, lastclaim: 0, judilast: 0, lastnambang: 0, lastnebang: 0, lastmulung: 0, lastkerja: 0, lastmaling: 0, lastbunuhi: 0, lastbisnis: 0, lastberbisnis: 0, bisnis: 0, berbisnis: 0, lastmancing: 0, pancing: 0, pancingan: 0, totalPancingan: 0, kardus: 0, botol: 0, kaleng: 0, money: 0, litecoin: 0, chip: 0, tiketcoin: 0, poin: 0, bank: 0, balance: 0, diamond: 0, emerald: 0, rock: 0, wood: 0, berlian: 0, iron: 0, emas: 0, common: 0, uncommon: 0, mythic: 0, legendary: 0, rumahsakit: 0, tambang: 0, camptroops: 0, pertanian: 0, fortress: 0, trofi: 0, rtrofi: 'perunggu', makanan: 0, troopcamp: 0, shield: 0, arlok: 0, ojekk: 0, ojek: 0, lastngewe: 0, ngewe: 0, polisi: 0, pedagang: 0, dokter: 0, petani: 0, montir: 0, kuli: 0, korbanngocok: 0, coal: 0, korekapi: 0, ayambakar: 0, gulai: 0, rendang: 0, ayamgoreng: 0, oporayam: 0, steak: 0, babipanggang: 0, ikanbakar: 0, lelebakar: 0, nilabakar: 0, bawalbakar: 0, udangbakar: 0, pausbakar: 0, kepitingbakar: 0, soda: 0, vodka: 0, ganja: 0, bandage: 0, sushi: 0, roti: 0, ramuan: 0, lastramuanclaim: 0, gems: 0, cupon: 0, lastgemsclaim: 0, eleksirb: 0, penduduk: 0, archer: 0, shadow: 0, laststringclaim: 0, lastpotionclaim: 0, lastswordclaim: 0, lastweaponclaim: 0, lastironclaim: 0, lastmancingclaim: 0, anakpancingan: 0, as: 0, paus: 0, kepiting: 0, gurita: 0, cumi: 0, buntal: 0, dory: 0, lumba: 0, lobster: 0, hiu: 0, lele: 0, nila: 0, bawal: 0, udang: 0, ikan: 0, orca: 0, banteng: 0, harimau: 0, gajah: 0, kambing: 0, panda: 0, buaya: 0, kerbau: 0, sapi: 0, monyet: 0, babihutan: 0, babi: 0, ayam: 0, apel: 20, ayamb: 0, ayamg: 0, ssapi: 0, sapir: 0, leleb: 0, leleg: 0, esteh: 0, pet: 0, potion: 0, sampah: 0, kucing: 0, kucinglastclaim: 0, kucingexp: 0, kuda: 0, kudalastclaim: 0, rubah: 0, rubahlastclaim: 0, rubahexp: 0, anjing: 0, anjinglastclaim: 0, anjingexp: 0, naga: 0, nagalastclaim: 0, griffin: 0, griffinlastclaim: 0, centaur: 0, fightnaga: 0, centaurlastclaim: 0, serigala: 0, serigalalastclaim: 0, serigalaexp: 0, phonix: 0, phonixlastclaim: 0, phonixexp: 0, makanannaga: 0, makananphonix: 0, makanancentaur: 0, makananserigala: 0, Banneduser: false, BannedReason: '', banned: false, bannedTime: 0, warn: 0, afk: -1, afkReason: '', anakkucing: 0, anakkuda: 0, anakrubah: 0, anakanjing: 0, makananpet: 0, makananPet: 0, antispam: 0, antispamlastclaim: 0, kayu: 0, batu: 0, string: 0, umpan: 0, armor: 0, armordurability: 0, weapon: 0, weapondurability: 0, sword: 0, sworddurability: 0, pickaxe: 0, pickaxedurability: 0, fishingrod: 0, fishingroddurability: 0, katana: 0, katanadurability: 0, bow: 0, bowdurability: 0, kapak: 0, kapakdurability: 0, axe: 0, axedurability: 0, pisau: 0, pisaudurability: 0, kerjasatu: 0, kerjadua: 0, kerjatiga: 0, kerjaempat: 0, kerjalima: 0, kerjaenam: 0, kerjatujuh: 0, kerjadelapan: 0, kerjasembilan: 0, kerjasepuluh: 0, kerjasebelas: 0, kerjaduabelas: 0, kerjatigabelas: 0, kerjaempatbelas: 0, kerjalimabelas: 0, pekerjaansatu: 0, pekerjaandua: 0, pekerjaantiga: 0, pekerjaanempat: 0, pekerjaanlima: 0, pekerjaanenam: 0, pekerjaantujuh: 0, pekerjaandelapan: 0, pekerjaansembilan: 0, pekerjaansepuluh: 0, pekerjaansebelas: 0, pekerjaanduabelas: 0, pekerjaantigabelas: 0, pekerjaanempatbelas: 0, pekerjaanlimabelas: 0, lastadventure: 0, lastwar: 0, lastberkebon: 0, lastberburu: 0, lastbansos: 0, lastrampok: 0, lastkill: 0, lastfishing: 0, lastdungeon: 0, lastduel: 0, lastmining: 0, lasthourly: 0, lastdagang: 0, lasthunt: 0, lasthun: 0, lastweekly: 0, lastmonthly: 0, lastyearly: 0, lastjb: 0, lastrob: 0, lastdaang: 0, lastngojek: 0, lastgrab: 0, lastngocok: 0, lastturu: 0, lastseen: 0, lastSetStatus: 0, registered: false, mangga: 0, stroberi: 0, jeruk: 0, semangka: 0, age: -1, regTime: -1, premiumDate: -1, premium: false, premiumTime: 0, vip: 'tidak', vipPoin: 0, job: 'Pengangguran', jobexp: 0, jail: false, penjara: false, antarpaket: 0, dirawat: false, lbars: '[▒▒▒▒▒▒▒▒▒]', role: 'Newbie ㋡', autolevelup: true, lastIstigfar: 0, skill: "", korps: "", korpsgrade: "", demon: "", breaths: "", magic: "", darahiblis: 0, demonblood: 0, demonkill: 0, hashirakill: 0, alldemonkill: 0, allhashirakill: 0, attack: 0, speed: 0, strenght: 0, defense: 0, regeneration: 0, ovo: 0, dana: 0, gopay: 0, lastngaji: 0, lastlonte: 0, lastkoboy: 0, lastdate: 0, lasttambang: 0, lastngepet: 0,
                     }
                 }
                 let chat = global.db.data.chats[m.chat]
@@ -623,51 +627,19 @@ module.exports = {
             } catch (e) {
                 console.error(e);
             }
-            
+
             if (opts['nyimak']) return
             if (!m.fromMe && opts['self']) return
             if (opts['pconly'] && m.chat.endsWith('g.us')) return
             if ((opts['gconly'] || global.gconly) && !m.chat.endsWith('g.us')) return
             if (opts['swonly'] && m.chat !== 'status@broadcast') return
             if (typeof m.text !== 'string') m.text = ''
-            try {
-                const _execMatch = typeof m.text === 'string' ? m.text.match(/^(?:=>|>)([\t ]*)(.*)$/s) : null;
-                const _execPlugin = global.plugins && global.plugins['owner-exec.js'];
-                if (_execMatch && typeof _execPlugin === 'function') {
-                    const _usedPrefix = _execMatch[0].slice(0, _execMatch[0].length - _execMatch[2].length);
-                    const _noPrefix = _execMatch[2] || '';
-                    const _args = _noPrefix.trim().split(/\s+/).filter(Boolean);
-                    await _execPlugin.call(this, m, {
-                        match: [[_execMatch[0], /^(?:=>|>)([\t ]*)/]],
-                        usedPrefix: _usedPrefix,
-                        noPrefix: _noPrefix,
-                        args: _args,
-                        _args: _args.slice(1),
-                        command: (_args[0] || '').toLowerCase(),
-                        text: _noPrefix.trim(),
-                        conn: this,
-                        participants: [],
-                        groupMetadata: {},
-                        user: global.db?.data?.users?.[m.sender] || {},
-                        bot: global.db?.data?.settings?.[this.user?.jid] || {},
-                        isROwner: true,
-                        isOwner: true,
-                        isAdmin: false,
-                        isBotAdmin: false,
-                        isPrems: true,
-                        chatUpdate
-                    });
-                    return;
-                }
-            } catch (e) { console.error('[direct-exec]', e); }
-
 
             // 2. MATIKAN ANTREAN (QUEUE) & PLUGIN.ALL AGAR INSTAN DI GRUP
             for (let name in global.plugins) {
                 let plugin = global.plugins[name]
                 if (!plugin) continue
                 if (plugin.disabled) continue
-                // if (!plugin.all) continue // DIMATIKAN UNTUK PERFORMA GRUP
                 if (typeof plugin.all !== 'function') continue
                 try {
                     await plugin.all.call(this, m, chatUpdate)
@@ -676,9 +648,9 @@ module.exports = {
                     console.error(e)
                 }
             }
-            
+
             // 3. FILTER PESAN BOT SENDIRI (TAPI TETAP PROSES SELF-CHAT)
-            if (m.fromMe && m.id.startsWith('BAE5')) return;	
+            if (m.fromMe && m.id.startsWith('BAE5')) return;
 
             m.exp += Math.ceil(Math.random() * 10)
 
@@ -687,16 +659,30 @@ module.exports = {
 
             // Owner detection: compare phone-number JIDs and resolve LID to PN when possible.
             const normalizePhone = value => {
-                const raw = String(value || '').trim().toLowerCase()
+                const target = Array.isArray(value) ? value[0] : value
+                const raw = String(target || '').trim().toLowerCase()
                 if (!raw) return ''
                 if (raw.includes('@')) {
                     const server = raw.split('@')[1]
                     if (!['s.whatsapp.net', 'c.us'].includes(server)) return ''
                 }
-                return raw.split('@')[0].split(':')[0].replace(/\D/g, '')
+                let digits = raw.split('@')[0].split(':')[0].replace(/\D/g, '')
+                if (digits.startsWith('0')) digits = '62' + digits.slice(1)
+                return digits
             }
             const senderJid = String(m.sender || '').toLowerCase()
-            const ownerList = Array.isArray(global.owner) ? global.owner : (global.owner ? [global.owner] : [])
+            let dbOwners = Array.isArray(db?.data?.owners) ? db.data.owners : []
+            try {
+                const dbJsonPath = path.resolve(process.cwd(), 'database.json')
+                if (fs.existsSync(dbJsonPath)) {
+                    const parsedDb = JSON.parse(fs.readFileSync(dbJsonPath, 'utf8'))
+                    if (Array.isArray(parsedDb?.owners)) {
+                        dbOwners = [...new Set([...dbOwners, ...parsedDb.owners])]
+                    }
+                }
+            } catch {}
+            const baseOwners = Array.isArray(global.owner) ? global.owner : (global.owner ? [global.owner] : [])
+            const ownerList = [...new Set([...baseOwners, ...dbOwners])]
             const modList = Array.isArray(global.mods) ? global.mods : (global.mods ? [global.mods] : [])
             const ownerNumbers = [...ownerList, this.user?.id, this.user?.jid]
                 .map(normalizePhone).filter(Boolean)
@@ -725,16 +711,16 @@ module.exports = {
             const isROwner = Boolean(resolvedSenderNumber && ownerNumbers.includes(resolvedSenderNumber))
             const isOwner = isROwner || Boolean(m.fromMe)
             const isMods = isOwner || Boolean(resolvedSenderNumber && modNumbers.includes(resolvedSenderNumber))
-            let isPrems = isROwner || (db.data.users[m.sender].premiumTime > 0 || db.data.users[m.sender].premium)
-           
+            let isPrems = isROwner || (db.data.users[m.sender]?.premiumTime > 0 || db.data.users[m.sender]?.premium)
+
             // --- BYPASS METADATA GRUP AGAR TIDAK LEMOT ---
             const groupMetadata = (m.isGroup ? (conn.chats[m.chat] || {}).metadata : {}) || {};
             const participants = (m.isGroup ? groupMetadata.participants : []) || [];
             const user = participants.find((u) => (u.jid || u.phoneNumber || u.id) === m.sender) || {};
-            const bot  = participants.find((u) => (u.jid || u.phoneNumber || u.id) === this.user.jid) || {};
-            const isRAdmin    = user?.admin === 'superadmin' || false;
-            const isAdmin     = isRAdmin || user?.admin === 'admin' || false;
-            const isBotAdmin  = bot?.admin === 'admin' || bot?.admin === 'superadmin' || false;
+            const bot = participants.find((u) => (u.jid || u.phoneNumber || u.id) === this.user.jid) || {};
+            const isRAdmin = user?.admin === 'superadmin' || false;
+            const isAdmin = isRAdmin || user?.admin === 'admin' || false;
+            const isBotAdmin = bot?.admin === 'admin' || bot?.admin === 'superadmin' || false;
 
             for (let name in global.plugins) {
                 let plugin = global.plugins[name]
@@ -744,18 +730,18 @@ module.exports = {
                     continue
                 }
                 const str2Regex = str => str.replace(/[|\\{}()[\]^$+*?.]/g, '\\$&')
-                // Eval owner-exec: tangani > dan => secara eksplisit agar tidak
-                // bergantung pada prefix global / variasi bentuk customPrefix.
-                const _rawPref = plugin.customPrefix ? plugin.customPrefix : (conn.prefix || global.prefix); const _validPref = (_rawPref instanceof RegExp || Array.isArray(_rawPref) || typeof _rawPref === 'string') ? _rawPref : /^[°•π÷×¶∆£¢€¥®™+✓_=|~!?@#$%^&.©^]/; let _prefix = name === 'owner-exec.js' ? /^(?:=>|>)[	 ]*/ : _validPref
-                let match = (_prefix instanceof RegExp ? 
+                const _rawPref = plugin.customPrefix ? plugin.customPrefix : (conn.prefix || global.prefix);
+                const _validPref = (_rawPref instanceof RegExp || Array.isArray(_rawPref) || typeof _rawPref === 'string') ? _rawPref : /^[°•π÷×¶∆£¢€¥®™+✓_=|~!?@#$%^&.©^]/;
+                let _prefix = name === 'owner-exec.js' ? /^(?:=>|>)[\t ]*/ : _validPref
+                let match = (_prefix instanceof RegExp ?
                     (_prefix.lastIndex = 0, [[_prefix.exec(m.text), _prefix]]) :
-                    Array.isArray(_prefix) ? 
+                    Array.isArray(_prefix) ?
                         _prefix.map(p => {
                             let re = p instanceof RegExp ? p : new RegExp(str2Regex(p))
                             re.lastIndex = 0
                             return [re.exec(m.text), re]
                         }) :
-                        typeof _prefix === 'string' ? 
+                        typeof _prefix === 'string' ?
                             (() => { let re = new RegExp(str2Regex(_prefix)); return [[re.exec(m.text), re]] })() :
                             [[[], new RegExp]]
                 ).find(p => p[0])
@@ -770,14 +756,14 @@ module.exports = {
                     let _args = noPrefix.trim().split` `.slice(1)
                     let text = _args.join` `
                     command = (command || '').toLowerCase()
-                    let fail = plugin.fail || global.dfail 
-                    let isAccept = name === 'owner-exec.js' ? true : (plugin.command instanceof RegExp ? 
+                    let fail = typeof plugin.fail === 'function' ? plugin.fail : global.dfail
+                    let isAccept = name === 'owner-exec.js' ? true : (plugin.command instanceof RegExp ?
                         (plugin.command.lastIndex = 0, plugin.command.test(command)) :
-                        Array.isArray(plugin.command) ? 
-                            plugin.command.some(cmd => cmd instanceof RegExp ? 
+                        Array.isArray(plugin.command) ?
+                            plugin.command.some(cmd => cmd instanceof RegExp ?
                                 cmd.test(command) : cmd === command
                             ) :
-                            typeof plugin.command === 'string' ? 
+                            typeof plugin.command === 'string' ?
                                 plugin.command === command : false)
 
                     if (!isAccept) continue
@@ -786,8 +772,8 @@ module.exports = {
                         let chat = global.db.data.chats[m.chat]
                         let user = global.db.data.users[m.sender]
                         if (name != 'group-modebot.js' && name != 'owner-unbanchat.js' && name != 'owner-exec.js' && name != 'owner-exec2.js' && name != 'tool-delete.js' && (chat?.isBanned || chat?.mute))
-                        return
-                        if (name != 'unbanchat.js' && chat && chat.isBanned) return 
+                            return
+                        if (name != 'unbanchat.js' && chat && chat.isBanned) return
                         if (name != 'unbanuser.js' && user && user.banned) return
                         if (m.isGroup) {
                             chat.memgc[m.sender].command++
@@ -798,7 +784,7 @@ module.exports = {
                         user.commandTotal++
                         user.lastCmd = Date.now()
                     }
-                    
+
                     if (plugin.rowner && plugin.owner && !(isROwner || isOwner)) { fail('owner', m, this); continue }
                     if (plugin.rowner && !isROwner) { fail('rowner', m, this); continue }
                     if (plugin.owner && !isOwner) { fail('owner', m, this); continue }
@@ -811,22 +797,22 @@ module.exports = {
                     if (plugin.register == true && _user.registered == false) { fail('unreg', m, this); continue }
                     if (plugin.rpg && !global.db.data.chats[m.chat].rpg) { fail("rpg", m, this); continue; }
                     if (plugin.nsfw && !global.db.data.chats[m.chat].nsfw) { fail("nsfw", m, this); continue; }
-                    
+
                     m.isCommand = true
-                    let xp = 'exp' in plugin ? parseInt(plugin.exp) : 17 
-                    if (xp > 200) m.reply('Ngecit -_-') 
+                    let xp = 'exp' in plugin ? parseInt(plugin.exp) : 17
+                    if (xp > 200) m.reply('Ngecit -_-')
                     else m.exp += xp
                     if (!isPrems && plugin.limit && global.db.data.users[m.sender].limit < plugin.limit * 1) {
                         this.reply(m.chat, `Limit anda habis, silahkan beli melalui *${usedPrefix}buy* atau beli di *${usedPrefix}shop*`, m)
-                        continue 
+                        continue
                     }
                     if (plugin.level > _user.level) {
-                        this.reply(m.chat, `diperlukan level ${plugin.level} untuk menggunakan perintah ini. Level kamu ${_user.level}\m gunakan .levelup untuk menaikan level!`, m)
-                        continue 
+                        this.reply(m.chat, `diperlukan level ${plugin.level} untuk menggunakan perintah ini. Level kamu ${_user.level}\n gunakan .levelup untuk menaikan level!`, m)
+                        continue
                     }
                     let extra = {
                         match, usedPrefix, noPrefix, _args, args, command, text, conn: this, participants, groupMetadata, user, bot, isROwner, isOwner, isAdmin, isBotAdmin, isPrems, chatUpdate,
-                    }                          
+                    }
                     try {
                         await plugin.call(this, m, extra)
                         if (!isPrems) m.limit = m.limit || plugin.limit || false
@@ -835,14 +821,15 @@ module.exports = {
                         console.error(e)
                         if (e) {
                             let text = util.format(e)
-                            const _apiKeys = (typeof global.APIKeys !== "undefined" && global.APIKeys) || global.APIKeys || {}; for (let key of Object.values(_apiKeys))
+                            const _apiKeys = (typeof global.APIKeys !== "undefined" && global.APIKeys) || global.APIKeys || {};
+                            for (let key of Object.values(_apiKeys))
                                 text = text.replace(new RegExp(key, 'g'), '#HIDDEN#')
-                            if (e.name)
-                            for (let jid of owner.map(v => v.replace(/[^0-9]/g, '') + '@s.whatsapp.net').filter(v => v != this.user.jid)) {
-                                let data = (await this.onWhatsApp(jid))[0] || {}
-                                if (data.exists)
-									console.error(`Plugin:${m.plugin} | Sender:@${m.sender.split('@')[0]} | Chat:${m.chat} | ChatName:${await this.getName(m.chat)} | Command:${usedPrefix}${command} ${args.join(' ')} | Error:${text}`)
-                            }
+                            if (e.name && Array.isArray(global.owner))
+                                for (let jid of global.owner.map(v => String(v).replace(/[^0-9]/g, '') + '@s.whatsapp.net').filter(v => v != this.user.jid)) {
+                                    let data = (await this.onWhatsApp(jid))[0] || {}
+                                    if (data.exists)
+                                        console.error(`Plugin:${m.plugin} | Sender:@${m.sender.split('@')[0]} | Chat:${m.chat} | ChatName:${await this.getName(m.chat)} | Command:${usedPrefix}${command} ${args.join(' ')} | Error:${text}`)
+                                }
                             m.reply(text)
                         }
                     } finally {
@@ -854,7 +841,7 @@ module.exports = {
                             }
                         }
                         if (m.limit) m.reply(+ m.limit + ' Limit terpakai')
-                   }
+                    }
                     break
                 }
             }
@@ -889,84 +876,85 @@ module.exports = {
                 }
             }
             try {
-                 require('./lib/print')(m, this)
-             } catch (e) {
-                 console.log(m, m.quoted, e)
-             }
+                require('./lib/print')(m, this)
+            } catch (e) {
+                console.log(m, m.quoted, e)
+            }
         }
     },
-	
-  async participantsUpdate({ id, participants, action }) {
-    if (opts['self']) return
-    if (global.isInit) return
 
-    let chat = db.data.chats[id] || {}
-    let text = ''
+    async participantsUpdate({ id, participants, action }) {
+        if (opts['self']) return
+        if (global.isInit) return
 
-    switch (action) {
-        case 'add':
-        case 'remove':
-        case 'leave':
-        case 'invite':
-        case 'invite_v4':
-            if (chat.welcome) {
-                let groupMetadata = await this.groupMetadata(id).catch(() => null)
-                if (!groupMetadata) break
+        let chat = db.data.chats[id] || {}
+        let text = ''
 
+        switch (action) {
+            case 'add':
+            case 'remove':
+            case 'leave':
+            case 'invite':
+            case 'invite_v4':
+                if (chat.welcome) {
+                    let groupMetadata = await this.groupMetadata(id).catch(() => null)
+                    if (!groupMetadata) break
+
+                    for (let user of participants) {
+                        let jid = user
+                        if (typeof user === 'object') {
+                            jid = user.phoneNumber || user.id || user.jid || user
+                        }
+                        if (!jid || (!jid.includes('@s.whatsapp.net') && !jid.includes('@lid'))) continue
+
+                        const isAdd = ['add', 'invite', 'invite_v4'].includes(action)
+
+                        text = (isAdd
+                            ? (chat.sWelcome || this.welcome || conn.welcome || 'Welcome, @user!')
+                            : (chat.sBye || this.bye || conn.bye || 'Bye, @user!'))
+                            .replace('@subject', groupMetadata.subject || 'this group')
+                            .replace('@desc', groupMetadata.desc?.toString() || '')
+                            .replace('@user', '@' + jid.split('@')[0])
+
+                        let pp = 'https://telegra.ph/file/24fa902ead26340f3df2c.png'
+                        try {
+                            pp = await this.profilePictureUrl(jid, 'image')
+                        } catch {}
+
+                        await this.sendMessage(id, {
+                            image: { url: pp },
+                            caption: text,
+                            mentions: [jid]
+                        })
+                    }
+                }
+                break
+            case 'promote':
+            case 'demote': {
+                if (!Array.isArray(participants)) break
+                const mentions = []
+                const lines = []
                 for (let user of participants) {
                     let jid = user
                     if (typeof user === 'object') {
                         jid = user.phoneNumber || user.id || user.jid || user
                     }
-                    if (!jid || (!jid.includes('@s.whatsapp.net') && !jid.includes('@lid'))) continue
-
-                    const isAdd = ['add', 'invite', 'invite_v4'].includes(action)
-
-                    text = (isAdd
-                        ? (chat.sWelcome || this.welcome || conn.welcome || 'Welcome, @user!')
-                        : (chat.sBye || this.bye || conn.bye || 'Bye, @user!'))
-                        .replace('@subject', groupMetadata.subject || 'this group')
-                        .replace('@desc', groupMetadata.desc?.toString() || '')
-                        .replace('@user', '@' + jid.split('@')[0])
-
-                    let pp = 'https://telegra.ph/file/24fa902ead26340f3df2c.png'
-                    try {
-                        pp = await this.profilePictureUrl(jid, 'image')
-                    } catch {}
-
+                    if (typeof jid !== 'string' || (!jid.includes('@s.whatsapp.net') && !jid.includes('@lid'))) continue
+                    const tag = '@' + jid.split('@')[0]
+                    mentions.push(jid)
+                    lines.push(action === 'promote' ? `${tag}  \`\`\`is now Admin\`\`\`` : `${tag}  \`\`\`is no longer Admin\`\`\``)
+                }
+                if (lines.length) {
                     await this.sendMessage(id, {
-                        image: { url: pp },
-                        caption: text,
-                        mentions: [jid]
+                        text: lines.join('\n'),
+                        mentions
                     })
                 }
+                break
             }
-            break
-        case 'promote':
-        case 'demote': {
-            if (!Array.isArray(participants)) break
-            const mentions = []
-            const lines = []
-            for (let user of participants) {
-                let jid = user
-                if (typeof user === 'object') {
-                    jid = user.phoneNumber || user.id || user.jid || user
-                }
-                if (typeof jid !== 'string' || (!jid.includes('@s.whatsapp.net') && !jid.includes('@lid'))) continue
-                const tag = '@' + jid.split('@')[0]
-                mentions.push(jid)
-                lines.push(action === 'promote' ? `${tag}  \`\`\`is now Admin\`\`\`` : `${tag}  \`\`\`is no longer Admin\`\`\``)
-            }
-            if (lines.length) {
-                await this.sendMessage(id, {
-                    text: lines.join('\n'),
-                    mentions
-                })
-            }
-            break
         }
-    }
-},
+    },
+
     async delete({ remoteJid, fromMe, id, participant }) {
         if (fromMe) return
         let chats = Object.entries(conn.chats).find(([user, data]) => data.messages && data.messages[id])
@@ -988,7 +976,7 @@ Untuk mematikan fitur ini, ketik
 global.dfail = (type, m, conn) => {
     let msg = {
         rowner: 'Perintah ini hanya dapat digunakan oleh _*OWWNER!1!1!*_',
-        owner: 'Perintah ini hanya dapat digunakan oleh _*Owner Bot*_!',
+        owner: 'Perintah ini hanya dapat digunakan oleh _*OWWNER!1!1!*_',
         mods: 'Perintah ini hanya dapat digunakan oleh _*Moderator*_ !',
         rpg: "Fitur RPG Dimatikan Oleh Admin\n\n> ketik *.enable rpg* agar dapat akses fitur rpg",
         nsfw: "Fitur NSFW Dimatikan Oleh Admin\n\n> ketik *.enable nsfw* agar dapat akses fitur NSFW",
@@ -1003,12 +991,8 @@ global.dfail = (type, m, conn) => {
     if (msg) return m.reply(msg)
 }
 
-let fs = require('fs')
-let chalk = require('chalk')
 let file = require.resolve(__filename)
 fs.watchFile(file, () => {
     fs.unwatchFile(file)
     console.log(chalk.redBright("Update 'handler.js'"))
-    delete require.cache[file]
-    if (global.reloadHandler) console.log(global.reloadHandler())
-})
+  
