@@ -2,7 +2,6 @@
 
 const didyoumean = require('didyoumean')
 const similarity = require('similarity')
-const { proto, generateWAMessageFromContent } = require('@adiwajshing/baileys')
 
 const handler = m => m
 
@@ -32,27 +31,6 @@ handler.before = async function (m, { match, conn } = {}) {
   const targetCmd = `${usedPrefix}${cleanCmd}`
   const tio = `• Halo ${sapaan} Apakah Anda sedang mencari *${targetCmd}*?\n\n ◦ Nama menu: *${targetCmd}*\n ◦ Kemiripan: *${som}%*`
   const mentions = senderNum ? [m.sender] : []
-  try {
-    if (proto?.Message?.InteractiveMessage && typeof generateWAMessageFromContent === 'function' && typeof sock.relayMessage === 'function') {
-      const msgContent = generateWAMessageFromContent(m.chat, {
-        viewOnceMessage: {
-          message: {
-            messageContextInfo: { deviceListMetadata: {}, deviceListMetadataVersion: 2 },
-            interactiveMessage: proto.Message.InteractiveMessage.create({
-              body: proto.Message.InteractiveMessage.Body.create({ text: tio }),
-              footer: proto.Message.InteractiveMessage.Footer.create({ text: 'Klik tombol di bawah untuk menjalankan fitur' }),
-              nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
-                buttons: [{ name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: `Gunakan ${targetCmd}`, id: targetCmd }) }]
-              }),
-              contextInfo: { mentionedJid: mentions, quotedMessage: m.message }
-            })
-          }
-        }
-      }, { quoted: m })
-      await sock.relayMessage(m.chat, msgContent.message, { messageId: msgContent.key.id })
-      return
-    }
-  } catch (_) {}
   try {
     await sock.sendMessage(m.chat, { text: tio, mentions }, { quoted: m })
   } catch (err) {
