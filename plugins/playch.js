@@ -25,58 +25,111 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
     }
 
     const videoUrl = video.url
-    const encodedUrl = encodeURIComponent(videoUrl)
-    const apiUrl = `https://api.ziaul.my.id/api/downloader/ytmp3v2?url=${encodedUrl}`
-    
-    const { data: apiResponse } = await axios.get(apiUrl)
-    
-    if (!apiResponse.status || !apiResponse.result) {
-      return m.reply(`❌ Gagal mendapatkan audio: ${apiResponse.message || 'Unknown error'}`)
-    }
-    
-    const audioInfo = apiResponse.result
+    const headers = { 'Content-Type': 'application/json' }
 
-    const audioResponse = await axios.get(audioInfo.downloadUrl, {
+    const { data: infoRes } = await axios.post(
+      'https://ytdl.ziaul.biz.id/api/info',
+      { url: videoUrl },
+      { headers, timeout: 30000 }
+    )
+
+    if (!infoRes?.success || !infoRes?.video?.key) {
+      return m.reply(`❌ Gagal mendapatkan info video: ${infoRes?.message || 'Key tidak ditemukan'}`)
+    }
+
+    const dlKey = infoRes.video.key
+    const quality = '128'
+
+    const { data: dlRes } = await axios.post(
+      'https://ytdl.ziaul.biz.id/api/download',
+      { key: dlKey, quality, downloadType: 'audio' },
+      { headers, timeout: 30000 }
+    )
+
+    const downloadUrl = dlRes?.url || dlRes?.result?.url || dlRes?.downloadUrl
+    if (!dlRes?.success || !downloadUrl) {
+      return m.reply(`❌ Gagal mendapatkan link audio: ${dlRes?.message || 'URL kosong'}`)
+    }
+
+    const audioResponse = await axios.get(downloadUrl, {
       responseType: 'arraybuffer',
       timeout: 60000
     })
 
     const audioBuffer = Buffer.from(audioResponse.data)
-    
-    const pttBuffer = await convertToPTT(audioBuffer)
+    const { buffer: pttBuffer, converted } = await convertToPTT(audioBuffer)
 
     const duration = video.seconds
       ? `${Math.floor(video.seconds / 60)}:${String(video.seconds % 60).padStart(2, '0')}`
-      : 'Tidak diketahui'
+      : (infoRes.video.durationLabel || 'Tidak diketahui')
 
     const targetChat = global.idch || m.chat
+    const title = String(infoRes.video.title || video.title || 'Audio').trim()
+    const artist = video.author?.name || 'Unknown'
+    const safeName = title.replace(/[^\w\s-]/g, '').trim() || 'audio'
 
-    const waveform = Array.from({ length: 64 }, () => Math.floor(Math.random() * 100))
-
-    await conn.sendMessage(targetChat, {
-      audio: pttBuffer,
-      mimetype: 'audio/ogg; codecs=opus',
-      ptt: true,
-      waveform: waveform,
-      fileName: `${video.title.replace(/[^\w\s]/gi, '')}.opus`,
-      contextInfo: {
-        externalAdReply: {
-          title: video.title.slice(0, 50),
-          body: `⏱️ ${duration} | ${video.author?.name || 'YouTube'}`,
-          thumbnailUrl: video.thumbnail,
-          sourceUrl: video.url,
-          mediaType: 1,
-          renderLargerThumbnail: true
-        }
+    const audioContext = {
+      isForwarded: true,
+      forwardedNewsletterMessageInfo: {
+        newsletterJid: global.idch || '120363407282646808@newsletter',
+        newsletterName: title,
+        serverMessageId: 1
       }
-    })
+    }
+
+    let sentAudio
+    try {
+      if (converted) {
+        sentAudio = await conn.sendMessage(targetChat, {
+          audio: pttBuffer,
+          mimetype: 'audio/ogg; codecs=opus',
+          ptt: true,
+          fileName: `${safeName}.opus`,
+          contextInfo: audioContext
+        })
+      } else {
+        sentAudio = await conn.sendMessage(targetChat, {
+          audio: audioBuffer,
+          mimetype: 'audio/mpeg',
+          ptt: false,
+          fileName: `${safeName}.mp3`,
+          contextInfo: audioContext
+        })
+      }
+    } catch (_) {
+      sentAudio = await conn.sendMessage(targetChat, {
+        audio: audioBuffer,
+        mimetype: 'audio/mpeg',
+        ptt: false,
+        fileName: `${safeName}.mp3`
+      })
+    }
+
+    if (sentAudio && targetChat !== m.chat) {
+      try {
+        if (typeof conn.copyNForward === 'function') {
+          await conn.copyNForward(m.chat, sentAudio, true)
+        } else if (typeof conn.forwardMessage === 'function') {
+          await conn.forwardMessage(m.chat, sentAudio, true)
+        } else {
+          await conn.sendMessage(m.chat, {
+            audio: converted ? pttBuffer : audioBuffer,
+            mimetype: converted ? 'audio/ogg; codecs=opus' : 'audio/mpeg',
+            ptt: Boolean(converted),
+            fileName: converted ? `${safeName}.opus` : `${safeName}.mp3`
+          }, { quoted: m })
+        }
+      } catch (fwdErr) {
+        console.error('Forward audio err:', fwdErr)
+      }
+    }
 
     await conn.sendMessage(m.chat, {
       text: `✅ *Audio berhasil dikirim!*\n\n` +
-            `🎵 *Judul:* ${video.title}\n` +
-            `👤 *Artist:* ${video.author?.name || 'Unknown'}\n` +
+            `🎵 *Judul:* ${title}\n` +
+            `👤 *Artist:* ${artist}\n` +
             `⏱️ *Durasi:* ${duration}\n` +
-            `📥 *Kualitas:* ${audioInfo.quality || '128kbps'}\n` +
+            `📥 *Kualitas:* ${quality}kbps\n` +
             `📢 *Channel:* https://whatsapp.com/channel/0029VbCnWuyEgGfTzdS2h70o`
     }, { quoted: m })
 
@@ -90,7 +143,7 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
 }
 
 async function convertToPTT(inputBuffer) {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const input = join(tmpdir(), `in_${Date.now()}.mp3`)
     const output = join(tmpdir(), `out_${Date.now()}.opus`)
 
@@ -99,43 +152,37 @@ async function convertToPTT(inputBuffer) {
     const ff = spawn('ffmpeg', [
       '-i', input,
       '-c:a', 'libopus',
-      '-b:a', '128k',
-      '-vbr', 'on',
-      '-compression_level', '10',
-      '-application', 'voip',
+      '-b:a', '64k',
       '-ar', '48000',
       '-ac', '1',
+      '-avoid_negative_ts', 'make_zero',
       '-f', 'ogg',
       '-y',
       output
     ])
 
-    ff.stderr.on('data', (data) => {
-      console.log('FFmpeg stderr:', data.toString())
-    })
-
-    ff.on('close', (code) => {
+    ff.on('close', () => {
       try {
         if (fs.existsSync(output)) {
           const buf = fs.readFileSync(output)
           fs.unlinkSync(input)
           fs.unlinkSync(output)
-          resolve(buf)
+          resolve({ buffer: buf, converted: true })
         } else {
           fs.unlinkSync(input)
-          resolve(inputBuffer)
+          resolve({ buffer: inputBuffer, converted: false })
         }
       } catch (cleanupError) {
-        resolve(inputBuffer)
+        resolve({ buffer: inputBuffer, converted: false })
       }
     })
 
-    ff.on('error', (err) => {
+    ff.on('error', () => {
       try {
         if (fs.existsSync(input)) fs.unlinkSync(input)
         if (fs.existsSync(output)) fs.unlinkSync(output)
       } catch (e) {}
-      resolve(inputBuffer)
+      resolve({ buffer: inputBuffer, converted: false })
     })
 
     setTimeout(() => {
@@ -144,7 +191,7 @@ async function convertToPTT(inputBuffer) {
         if (fs.existsSync(input)) fs.unlinkSync(input)
         if (fs.existsSync(output)) fs.unlinkSync(output)
       } catch (e) {}
-      resolve(inputBuffer)
+      resolve({ buffer: inputBuffer, converted: false })
     }, 30000)
   })
 }
