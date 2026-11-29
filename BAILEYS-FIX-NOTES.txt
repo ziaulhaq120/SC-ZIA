@@ -1,0 +1,10 @@
+ZIA-MD Baileys alias fix
+
+- Package alias retained: @adiwajshing/baileys = npm:baileys
+- Dependencies sorted alphabetically.
+- lib/simple.js now exposes a readiness promise.
+- main.js waits for lib/simple.js before loading plugins and creating the socket.
+- Reconnects reuse the initialized simple module.
+
+After uploading/extracting, run npm install and then npm start.
+Native modules sharp/canvas may still require successful install scripts/build tools in the hosting panel.
