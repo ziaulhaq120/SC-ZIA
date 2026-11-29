@@ -1,4 +1,4 @@
-ZIA-MD Baileys alias fix
+ZIA-MD Baileys
 
 - Package alias retained: @adiwajshing/baileys = npm:baileys
 - Dependencies sorted alphabetically.
