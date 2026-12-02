@@ -1,3 +1,5 @@
+const fs = require('fs')
+const path = require('path')
 const util = require('util')
 
 class CustomArray extends Array {
@@ -9,18 +11,92 @@ class CustomArray extends Array {
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
 
+function normalizeId(val) {
+    if (!val) return ''
+    if (Array.isArray(val)) val = val[0]
+    if (typeof val === 'object') val = val.jid || val.id || val.number || ''
+    const raw = String(val).trim()
+    if (!raw) return ''
+    if (raw.includes('@lid')) {
+        const lid = raw.split('@')[0].replace(/\D/g, '')
+        return lid ? `${lid}@lid` : ''
+    }
+    let num = raw.split('@')[0].replace(/\D/g, '')
+    if (!num) return ''
+    if (num.startsWith('0')) num = '62' + num.slice(1)
+    return num
+}
+
+function getOwnerListFromDisk() {
+    const candidates = [
+        path.resolve(process.cwd(), 'database.json'),
+        path.resolve(process.cwd(), 'data', 'database.json')
+    ]
+    const collected = []
+    for (const file of candidates) {
+        try {
+            if (!fs.existsSync(file)) continue
+            const parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
+            if (Array.isArray(parsed?.owners)) {
+                collected.push(...parsed.owners)
+            }
+        } catch {}
+    }
+    return collected
+}
+
+function isAuthorizedOwner(m, context = {}, conn = null) {
+    if (context.isROwner || context.isOwner) return true
+    if (m && m.fromMe) return true
+
+    const senderCandidates = [
+        m?.sender,
+        m?.participant,
+        m?.key?.participant,
+        m?.key?.remoteJid && !String(m.key.remoteJid).endsWith('@g.us') ? m.key.remoteJid : ''
+    ].map(normalizeId).filter(Boolean)
+
+    if (!senderCandidates.length) return false
+
+    const botIds = [
+        conn?.user?.jid,
+        conn?.user?.id,
+        conn?.user?.lid
+    ].map(normalizeId).filter(Boolean)
+
+    if (senderCandidates.some((id) => botIds.includes(id))) return true
+
+    const globalOwners = Array.isArray(global.owner)
+        ? global.owner.map((item) => normalizeId(Array.isArray(item) ? item[0] : item)).filter(Boolean)
+        : []
+
+    const dbOwners = Array.isArray(global.db?.data?.owners)
+        ? global.db.data.owners.map(normalizeId).filter(Boolean)
+        : []
+
+    const diskOwners = getOwnerListFromDisk().map(normalizeId).filter(Boolean)
+
+    const allOwners = new Set([...globalOwners, ...dbOwners, ...diskOwners])
+
+    return senderCandidates.some((id) => {
+        if (allOwners.has(id)) return true
+        if (!id.endsWith('@lid') && allOwners.has(`${id}@s.whatsapp.net`)) return true
+        return false
+    })
+}
+
 const handler = async (m, context = {}) => {
     const conn = context.conn || this
     const args = Array.isArray(context.args) ? context.args : []
     const groupMetadata = context.groupMetadata
 
-    if (!(context.isROwner || context.isOwner)) {
+    if (!isAuthorizedOwner(m, context, conn)) {
         await conn.reply(m.chat, 'Perintah ini hanya dapat digunakan oleh _*OWWNER!1!1!*_', m)
         return
     }
 
     const rawText = typeof m.text === 'string' ? m.text : String(context.text || '')
-    const prefixMatch = rawText.match(/^(?:=>|>)[	 ]*/)
+    const prefixMatch = rawText.match(/^(?:=>|>)[ \t]*/)
     let code = String(context.noPrefix == null ? '' : context.noPrefix).trim()
 
     const parserPrefix = context.match && context.match[0] && context.match[0][0]
@@ -94,7 +170,7 @@ const handler = async (m, context = {}) => {
 
 handler.help = ['> <kode>', '=> <kode>']
 handler.tags = ['advanced']
-handler.customPrefix = /^(?:=>|>)[	 ]*/
+handler.customPrefix = /^(?:=>|>)[ \t]*/
 handler.command = /(?:)/i
 handler.rowner = true
 handler.owner = true
