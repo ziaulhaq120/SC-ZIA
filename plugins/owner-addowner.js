@@ -142,7 +142,7 @@ let handler = async (m, { conn, text, usedPrefix, command, isROwner, isOwner }) 
 handler.help = ["addowner <nomor/tag>", "delowner <nomor/tag>", "listowner"]
 handler.tags = ["owner"]
 handler.command = /^(addowner|delowner|listowner|ownerlist)$/i
-handler.owner = false
+handler.owner = true
 
 handler.before = async () => {
     applyOwners()
