@@ -1,151 +1,206 @@
 process.env.TZ = 'Asia/Jakarta'
-const fs = require('fs')
-const path = require('path')
 const axios = require('axios')
-const moment = require('moment-timezone')
 const levelling = require('../lib/levelling')
 
 const MENU_AUDIO = 'https://raw.githubusercontent.com/ziaulhaq120/DATABASE/main/audio/menu.mp3'
 const MENU_THUMB = 'https://raw.githubusercontent.com/ziaulhaq120/DATABASE/refs/heads/main/menu/menu.jpg'
 
 let arrayMenu = [
-    'all','ai','main','downloader','database','rpg','rpgG','random','sticker','advanced',
-    'xp','fun','game','github','group','image','nsfw','info','internet','islam','kerang',
-    'maker','news','owner','voice','quotes','store','stalk','shortlink','tools','anonymous',''
+    'all', 'ai', 'main', 'downloader', 'database', 'rpg', 'rpgG', 'random', 'sticker', 'advanced',
+    'xp', 'fun', 'game', 'github', 'group', 'image', 'nsfw', 'info', 'internet', 'islam', 'kerang',
+    'maker', 'news', 'owner', 'voice', 'quotes', 'store', 'stalk', 'shortlink', 'tools', 'anonymous', ''
 ]
 
 const allTags = {
-    'all': '✨ ALL MENU', 'ai': '🤖 AI', 'main': '📋 MAIN', 'downloader': '⬇️ DOWNLOADER', 'database': '🗄️ DATABASE', 'rpg': '⚔️ RPG', 'rpgG': '🏰 RPG GUILD', 'random': '🎲 RANDOM', 'sticker': '🎨 STICKER', 'advanced': '⚙️ ADVANCED', 'xp': '📊 XP', 'fun': '🎮 FUN', 'game': '🎯 GAME', 'github': '🐙 GITHUB', 'group': '👥 GROUP', 'image': '🖼️ IMAGE', 'nsfw': '🔞 NSFW', 'info': 'ℹ️ INFO', 'internet': '🌐 INTERNET', 'islam': '🕌 ISLAM', 'kerang': '🐚 KERANG AJAIB', 'maker': '🎬 MAKER', 'news': '📰 NEWS', 'owner': '👑 OWNER', 'voice': '🎤 VOICE CHANGER', 'quotes': '💭 QUOTES', 'store': '🏪 STORE', 'stalk': '🔍 STALK', 'shortlink': '🔗 SHORTLINK', 'tools': '🛠️ TOOLS', 'anonymous': '🕵️ ANONYMOUS', '': '📁 NO CATEGORY'
+    'all': 'ALL MENU',
+    'ai': 'AI ASSISTANT',
+    'main': 'MAIN',
+    'downloader': 'DOWNLOADER',
+    'database': 'DATABASE',
+    'rpg': 'RPG',
+    'rpgG': 'RPG GUILD',
+    'random': 'RANDOM',
+    'sticker': 'STICKER',
+    'advanced': 'ADVANCED',
+    'xp': 'XP & LEVEL',
+    'fun': 'FUN',
+    'game': 'GAME',
+    'github': 'GITHUB',
+    'group': 'GROUP',
+    'image': 'IMAGE',
+    'nsfw': 'NSFW',
+    'info': 'INFO',
+    'internet': 'INTERNET',
+    'islam': 'ISLAM',
+    'kerang': 'KERANG AJAIB',
+    'maker': 'MAKER',
+    'news': 'NEWS',
+    'owner': 'OWNER',
+    'voice': 'VOICE CHANGER',
+    'quotes': 'QUOTES',
+    'store': 'STORE',
+    'stalk': 'STALK',
+    'shortlink': 'SHORTLINK',
+    'tools': 'TOOLS',
+    'anonymous': 'ANONYMOUS',
+    '': 'NO CATEGORY'
 }
 
 const defaultMenu = {
-    before: `
-Hai 👋 %name
-Saya adalah bot *ZIA-MULTIDIVICE* yang dirancang untuk membantu kamu dalam berbagai hal di media sosial. Terima kasih telah menggunakannya! 🌟
-
-┌  ◦ *Library*: Baileys
-│  ◦ *Function*: Assistant
-│
-│  ◦ ⏱️ *Uptime* : %uptime
-│  ◦ 📅 *Tanggal* : %date
-│  ◦ ⏰ *Waktu* : %time
-└  ◦ 📌 *Prefix* : [ %p ]
-`.trimStart(),
-    header: '┌  ◦ %category',
-    body: '│  ◦ %cmd %islimit %isPremium',
-    footer: '└  ',
-    after: `
-📌 *Note*: Ketik .menu <category> untuk melihat menu spesifik
-💡 *Contoh*: .menu tools
-
-Ⓛ = Limit | Ⓟ = Premium`
+    before: [
+        'Halo %name',
+        'Selamat datang di *ZIA-MULTIDIVICE*. Silakan pilih kategori perintah yang ingin kamu gunakan.',
+        '',
+        '╭───「 *SYSTEM INFO* 」',
+        '│  Bot      : ZIA-MULTIDIVICE',
+        '│  Library  : Baileys',
+        '│  Uptime   : %uptime',
+        '│  Tanggal  : %date',
+        '│  Waktu    : %time',
+        '│  Prefix   : [ %p ]',
+        '╰────────────'
+    ].join('\n'),
+    header: '╭───「 *%category* 」',
+    body: '│  • %cmd %flags',
+    footer: '╰────────────',
+    after: [
+        '',
+        '*Catatan:*',
+        'Ketik *%p%cmdName <kategori>* untuk melihat daftar perintah per kategori.',
+        'Contoh: *%p%cmdName tools*',
+        '',
+        '[L] = Limit   [P] = Premium'
+    ].join('\n')
 }
 
-let handler = async (m, { conn, usedPrefix: _p, args = [], command }) => {
+let handler = async (m, { conn, usedPrefix: _p = '.', args = [], command = 'menu' }) => {
     try {
+        if (!global.db) global.db = { data: { users: {} } }
+        if (!global.db.data) global.db.data = { users: {} }
+        if (!global.db.data.users) global.db.data.users = {}
+
         if (!global.db.data.users[m.sender]) {
             global.db.data.users[m.sender] = { exp: 0, limit: 10, level: 1, role: 'Beginner', name: '', registered: false }
         }
 
-        let { exp, limit, level, role } = global.db.data.users[m.sender]
-        let { min, xp, max } = levelling.xpRange(level, global.multiplier)
-        let name = `@${m.sender.split('@')[0]}`
-        let teks = (args[0] || '').toLowerCase().trim()
+        let name = `@${String(m.sender || '').split('@')[0]}`
+        let teks = String(args[0] || '').toLowerCase().trim()
 
-        let d = new Date(new Date + 3600000)
+        let d = new Date(Date.now() + 3600000)
         let locale = 'id'
         let date = d.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
-        let time = d.toLocaleTimeString(locale, { hour: 'numeric', minute: 'numeric', second: 'numeric' })
-        let _uptime = process.uptime() * 1000
-        let uptime = clockString(_uptime)
+        let time = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        let uptime = clockString(process.uptime() * 1000)
 
-        let help = Object.values(global.plugins).filter(plugin => !plugin.disabled).map(plugin => ({
-            help: Array.isArray(plugin.help) ? plugin.help : [plugin.help],
-            tags: Array.isArray(plugin.tags) ? plugin.tags : [plugin.tags],
-            prefix: 'customPrefix' in plugin, limit: plugin.limit, premium: plugin.premium, enabled: !plugin.disabled,
-        })).filter(plugin => plugin.help && plugin.help.length && plugin.help[0])
+        const pluginsObj = global.plugins || {}
+        let help = Object.values(pluginsObj)
+            .filter(plugin => plugin && !plugin.disabled)
+            .map(plugin => ({
+                help: Array.isArray(plugin.help) ? plugin.help : (plugin.help ? [plugin.help] : []),
+                tags: Array.isArray(plugin.tags) ? plugin.tags : (plugin.tags ? [plugin.tags] : []),
+                prefix: 'customPrefix' in plugin,
+                limit: plugin.limit,
+                premium: plugin.premium,
+            }))
+            .filter(plugin => plugin.help.length && plugin.help[0])
+
+        const cmdName = command || 'menu'
 
         const replaceVars = (str) => {
-            let replace = { '%': '%', p: _p, uptime, name, date, time }
-            return str.replace(new RegExp(`%(${Object.keys(replace).join('|')})`, 'g'), (_, key) => '' + replace[key])
+            let replace = {
+                '%': '%',
+                p: _p,
+                cmdName,
+                uptime,
+                name,
+                date,
+                time
+            }
+            return String(str).replace(new RegExp(`%(${Object.keys(replace).join('|')})`, 'g'), (_, key) => String(replace[key]))
+        }
+
+        const formatFlags = (menu) => {
+            let flags = []
+            if (menu.limit) flags.push('[L]')
+            if (menu.premium) flags.push('[P]')
+            return flags.join(' ')
         }
 
         let text = ''
 
         if (!teks) {
-            let menuList = `${defaultMenu.before}\n\n┌  ◦ *📋 DAFTAR MENU*\n`
+            let menuList = `${defaultMenu.before}\n╭───「 *DAFTAR KATEGORI* 」\n`
             for (let tag of arrayMenu) {
-                if (tag && allTags[tag]) menuList += `│  ◦ ${_p}menu ${tag} → ${allTags[tag]}\n`
+                if (tag && allTags[tag]) {
+                    menuList += `│  • *${allTags[tag]}*\n`
+                }
             }
-            menuList += `└  \n${defaultMenu.after}`
+            menuList += `╰────────────\n${defaultMenu.after}`
             text = replaceVars(menuList)
         } else {
-            if (!allTags[teks]) return m.reply(`❌ Menu "${teks}" tidak tersedia.\n📋 Silakan ketik ${_p}menu.`)
-            let menuCategory = defaultMenu.before + '\n\n'
-            if (teks === 'all') {
-                for (let tag of arrayMenu) {
-                    if (tag !== 'all' && allTags[tag]) {
-                        let categoryCommands = help.filter(menu => menu.tags && menu.tags.includes(tag))
-                        if (!categoryCommands.length) continue
-                        menuCategory += defaultMenu.header.replace(/%category/g, allTags[tag]) + '\n'
-                        for (let menu of categoryCommands) {
-                            for (let cmd of menu.help) {
-                                menuCategory += defaultMenu.body.replace(/%cmd/g, menu.prefix ? cmd : _p + cmd).replace(/%islimit/g, menu.limit ? 'Ⓛ' : '').replace(/%isPremium/g, menu.premium ? 'Ⓟ' : '') + '\n'
-                            }
-                        }
-                        menuCategory += defaultMenu.footer + '\n'
-                    }
-                }
-            } else {
-                menuCategory += defaultMenu.header.replace(/%category/g, allTags[teks]) + '\n'
-                let categoryCommands = help.filter(menu => menu.tags && menu.tags.includes(teks))
+            if (!allTags[teks]) {
+                return m.reply(`Kategori "${teks}" tidak tersedia.\nKetik *${_p}${cmdName}* untuk melihat daftar kategori.`)
+            }
+
+            let menuCategory = `${defaultMenu.before}\n`
+            const tagsToRender = teks === 'all' ? arrayMenu.filter(t => t !== 'all' && allTags[t]) : [teks]
+
+            for (let tag of tagsToRender) {
+                let categoryCommands = help.filter(menu => menu.tags && menu.tags.includes(tag))
+                if (teks === 'all' && !categoryCommands.length) continue
+                menuCategory += defaultMenu.header.replace(/%category/g, allTags[tag]) + '\n'
                 for (let menu of categoryCommands) {
                     for (let cmd of menu.help) {
-                        menuCategory += defaultMenu.body.replace(/%cmd/g, menu.prefix ? cmd : _p + cmd).replace(/%islimit/g, menu.limit ? 'Ⓛ' : '').replace(/%isPremium/g, menu.premium ? 'Ⓟ' : '') + '\n'
+                        let formattedCmd = menu.prefix ? cmd : _p + cmd
+                        menuCategory += defaultMenu.body
+                            .replace(/%cmd/g, formattedCmd)
+                            .replace(/%flags/g, formatFlags(menu))
+                            .trimEnd() + '\n'
                     }
                 }
                 menuCategory += defaultMenu.footer + '\n'
             }
-            menuCategory += '\n' + defaultMenu.after
+            menuCategory += defaultMenu.after
             text = replaceVars(menuCategory)
         }
 
-        // ===== KIRIM GAMBAR + CAPTION =====
         try {
-            await conn.sendMessage(m.chat, { image: { url: MENU_THUMB }, caption: text, mentions: [m.sender] }, { quoted: m })
+            await conn.sendMessage(
+                m.chat,
+                { image: { url: MENU_THUMB }, caption: text, mentions: [m.sender] },
+                { quoted: m }
+            )
         } catch (e) {
-            console.error("Gagal kirim gambar menu:", e.message)
+            console.error('[MENU ERROR]', e.message)
             await m.reply(text)
         }
 
-        // ===== KIRIM AUDIO (GARIS ORANYE / BUKAN VOICE NOTE) =====
         try {
-            let audioRes = await axios.get(MENU_AUDIO, { responseType: 'arraybuffer' })
-            let audioBuffer = Buffer.from(audioRes.data, 'utf-8')
-
-            await conn.sendMessage(m.chat, {
-                audio: audioBuffer,
-                mimetype: 'audio/mp4', 
-                ptt: false, // <--- INI KUNCI UNTUK AUDIO GARIS ORANYE
-                fileName: 'menu.mp3'
-            }, { quoted: m })
-            
+            let audioRes = await axios.get(MENU_AUDIO, { responseType: 'arraybuffer', timeout: 30000 })
+            let audioBuffer = Buffer.from(audioRes.data)
+            await conn.sendMessage(
+                m.chat,
+                {
+                    audio: audioBuffer,
+                    mimetype: 'audio/mp4',
+                    ptt: false,
+                    fileName: 'menu.mp3'
+                },
+                { quoted: m }
+            )
         } catch (e) {
-            console.error("Gagal kirim audio menu:", e.message)
+            console.error('[MENU AUDIO ERROR]', e.message)
         }
-
     } catch (e) {
-        conn.reply(m.chat, '❌ Maaf, menu sedang error', m)
-        console.error(e)
+        console.error('[MENU ERROR]', e)
+        await m.reply(`Maaf, menu error: ${e.message}`)
     }
 }
 
 handler.help = ['menu']
 handler.tags = ['main']
-handler.command = /^(menu|help)$/i 
+handler.command = /^menu$/i
 handler.exp = 3
-handler.limit = 5
-handler.register = true
 
 module.exports = handler
 
@@ -154,5 +209,5 @@ function clockString(ms) {
     let h = Math.floor(ms / 3600000)
     let m = Math.floor(ms / 60000) % 60
     let s = Math.floor(ms / 1000) % 60
-    return [h, m, s].map(v => v.toString().padStart(2, 0)).join(':')
+    return [h, m, s].map(v => String(v).padStart(2, '0')).join(':')
 }
