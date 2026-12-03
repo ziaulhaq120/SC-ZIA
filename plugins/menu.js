@@ -5,59 +5,68 @@ const levelling = require('../lib/levelling')
 const MENU_AUDIO = 'https://raw.githubusercontent.com/ziaulhaq120/DATABASE/main/audio/menu.mp3'
 const MENU_THUMB = 'https://raw.githubusercontent.com/ziaulhaq120/DATABASE/refs/heads/main/menu/menu.jpg'
 
-let arrayMenu = [
+function toSmallCaps(str = '') {
+    const normal = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    const small = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ'
+    return String(str).replace(/[a-zA-Z]/g, (ch) => {
+        const idx = normal.indexOf(ch)
+        return idx !== -1 ? small[idx] : ch
+    })
+}
+
+const arrayMenu = [
     'all', 'ai', 'main', 'downloader', 'database', 'rpg', 'rpgG', 'random', 'sticker', 'advanced',
     'xp', 'fun', 'game', 'github', 'group', 'image', 'nsfw', 'info', 'internet', 'islam', 'kerang',
     'maker', 'news', 'owner', 'voice', 'quotes', 'store', 'stalk', 'shortlink', 'tools', 'anonymous', ''
 ]
 
 const allTags = {
-    'all': 'ALL MENU',
-    'ai': 'AI ASSISTANT',
-    'main': 'MAIN',
-    'downloader': 'DOWNLOADER',
-    'database': 'DATABASE',
-    'rpg': 'RPG',
-    'rpgG': 'RPG GUILD',
-    'random': 'RANDOM',
-    'sticker': 'STICKER',
-    'advanced': 'ADVANCED',
-    'xp': 'XP & LEVEL',
-    'fun': 'FUN',
-    'game': 'GAME',
-    'github': 'GITHUB',
-    'group': 'GROUP',
-    'image': 'IMAGE',
-    'nsfw': 'NSFW',
-    'info': 'INFO',
-    'internet': 'INTERNET',
-    'islam': 'ISLAM',
-    'kerang': 'KERANG AJAIB',
-    'maker': 'MAKER',
-    'news': 'NEWS',
-    'owner': 'OWNER',
-    'voice': 'VOICE CHANGER',
-    'quotes': 'QUOTES',
-    'store': 'STORE',
-    'stalk': 'STALK',
-    'shortlink': 'SHORTLINK',
-    'tools': 'TOOLS',
-    'anonymous': 'ANONYMOUS',
-    '': 'NO CATEGORY'
+    'all': 'all',
+    'ai': 'ai',
+    'main': 'main',
+    'downloader': 'downloader',
+    'database': 'database',
+    'rpg': 'rpg',
+    'rpgG': 'rpgG',
+    'random': 'random',
+    'sticker': 'sticker',
+    'advanced': 'advanced',
+    'xp': 'xp',
+    'fun': 'fun',
+    'game': 'game',
+    'github': 'github',
+    'group': 'group',
+    'image': 'image',
+    'nsfw': 'nsfw',
+    'info': 'info',
+    'internet': 'internet',
+    'islam': 'islam',
+    'kerang': 'kerang',
+    'maker': 'maker',
+    'news': 'news',
+    'owner': 'owner',
+    'voice': 'voice',
+    'quotes': 'quotes',
+    'store': 'store',
+    'stalk': 'stalk',
+    'shortlink': 'shortlink',
+    'tools': 'tools',
+    'anonymous': 'anonymous',
+    '': 'uncategorized'
 }
 
 const defaultMenu = {
     before: [
-        'Halo %name',
-        'Selamat datang di *ZIA-MULTIDIVICE*. Silakan pilih kategori perintah yang ingin kamu gunakan.',
+        `${toSmallCaps('Halo')} %name`,
+        `${toSmallCaps('Selamat datang di')} *ZIA-MULTIDIVICE*. ${toSmallCaps('Silakan pilih kategori perintah yang ingin kamu gunakan.')}`,
         '',
-        '╭───「 *SYSTEM INFO* 」',
-        '│  Bot      : ZIA-MULTIDIVICE',
-        '│  Library  : Baileys',
-        '│  Uptime   : %uptime',
-        '│  Tanggal  : %date',
-        '│  Waktu    : %time',
-        '│  Prefix   : [ %p ]',
+        `╭───「 *${toSmallCaps('SYSTEM INFO')}* 」`,
+        `│  ${toSmallCaps('Bot')}      : ZIA-MULTIDIVICE`,
+        `│  ${toSmallCaps('Library')}  : Baileys`,
+        `│  ${toSmallCaps('Uptime')}   : %uptime`,
+        `│  ${toSmallCaps('Tanggal')}  : %date`,
+        `│  ${toSmallCaps('Waktu')}    : %time`,
+        `│  ${toSmallCaps('Prefix')}   : [ %p ]`,
         '╰────────────'
     ].join('\n'),
     header: '╭───「 *%category* 」',
@@ -65,11 +74,11 @@ const defaultMenu = {
     footer: '╰────────────',
     after: [
         '',
-        '*Catatan:*',
-        'Ketik *%p%cmdName <kategori>* untuk melihat daftar perintah per kategori.',
-        'Contoh: *%p%cmdName tools*',
+        `*${toSmallCaps('Catatan')}:*`,
+        `${toSmallCaps('Ketik')} *%p%cmdName <${toSmallCaps('kategori')}>* ${toSmallCaps('untuk melihat daftar perintah per kategori.')}`,
+        `${toSmallCaps('Contoh')}: *%p%cmdName ai*`,
         '',
-        '[L] = Limit   [P] = Premium'
+        `[L] = ${toSmallCaps('Limit')}   [P] = ${toSmallCaps('Premium')}`
     ].join('\n')
 }
 
@@ -88,7 +97,7 @@ let handler = async (m, { conn, usedPrefix: _p = '.', args = [], command = 'menu
 
         let d = new Date(Date.now() + 3600000)
         let locale = 'id'
-        let date = d.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+        let date = toSmallCaps(d.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }))
         let time = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
         let uptime = clockString(process.uptime() * 1000)
 
@@ -110,7 +119,7 @@ let handler = async (m, { conn, usedPrefix: _p = '.', args = [], command = 'menu
             let replace = {
                 '%': '%',
                 p: _p,
-                cmdName,
+                cmdName: toSmallCaps(cmdName),
                 uptime,
                 name,
                 date,
@@ -129,31 +138,33 @@ let handler = async (m, { conn, usedPrefix: _p = '.', args = [], command = 'menu
         let text = ''
 
         if (!teks) {
-            let menuList = `${defaultMenu.before}\n╭───「 *DAFTAR KATEGORI* 」\n`
+            let menuList = `${defaultMenu.before}\n╭───「 *${toSmallCaps('DAFTAR MENU')}* 」\n`
             for (let tag of arrayMenu) {
                 if (tag && allTags[tag]) {
-                    menuList += `│  • *${allTags[tag]}*\n`
+                    menuList += `│  • ${toSmallCaps(`menu ${allTags[tag]}`)}\n`
                 }
             }
             menuList += `╰────────────\n${defaultMenu.after}`
             text = replaceVars(menuList)
         } else {
-            if (!allTags[teks]) {
-                return m.reply(`Kategori "${teks}" tidak tersedia.\nKetik *${_p}${cmdName}* untuk melihat daftar kategori.`)
+            if (!Object.prototype.hasOwnProperty.call(allTags, teks)) {
+                return m.reply(`${toSmallCaps(`Kategori "${teks}" tidak tersedia.`)}\n${toSmallCaps('Ketik')} *${_p}${cmdName}* ${toSmallCaps('untuk melihat daftar menu.')}`)
             }
 
             let menuCategory = `${defaultMenu.before}\n`
-            const tagsToRender = teks === 'all' ? arrayMenu.filter(t => t !== 'all' && allTags[t]) : [teks]
+            const tagsToRender = teks === 'all'
+                ? arrayMenu.filter(t => t !== 'all' && Object.prototype.hasOwnProperty.call(allTags, t))
+                : [teks]
 
             for (let tag of tagsToRender) {
-                let categoryCommands = help.filter(menu => menu.tags && menu.tags.includes(tag))
+                let categoryCommands = help.filter(menu => Array.isArray(menu.tags) && menu.tags.includes(tag))
                 if (teks === 'all' && !categoryCommands.length) continue
-                menuCategory += defaultMenu.header.replace(/%category/g, allTags[tag]) + '\n'
+                menuCategory += defaultMenu.header.replace(/%category/g, toSmallCaps(`menu ${allTags[tag]}`)) + '\n'
                 for (let menu of categoryCommands) {
                     for (let cmd of menu.help) {
-                        let formattedCmd = menu.prefix ? cmd : _p + cmd
+                        let rawCmd = menu.prefix ? cmd : _p + cmd
                         menuCategory += defaultMenu.body
-                            .replace(/%cmd/g, formattedCmd)
+                            .replace(/%cmd/g, toSmallCaps(rawCmd))
                             .replace(/%flags/g, formatFlags(menu))
                             .trimEnd() + '\n'
                     }
@@ -171,7 +182,7 @@ let handler = async (m, { conn, usedPrefix: _p = '.', args = [], command = 'menu
                 { quoted: m }
             )
         } catch (e) {
-            console.error('[MENU ERROR]', e.message)
+            console.error('[MENU IMAGE ERROR]', e.message)
             await m.reply(text)
         }
 
