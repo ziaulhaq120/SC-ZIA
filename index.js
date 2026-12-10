@@ -49,11 +49,7 @@ const banner = [
     '======================================'
 ].join('\n');
 console.log('\x1b[33m%s\x1b[0m', banner);
-
-const sessionDir = path.join(__dirname, 'sessions');
 const tmpDir = path.join(__dirname, 'tmp');
-const tempDir = path.join(__dirname, 'temp');
-
 const cleanStaleFiles = (dirPath, maxAgeMs, label, protectedNames = new Set()) => {
     try {
         if (!fs.existsSync(dirPath)) return 0;
@@ -82,56 +78,17 @@ const cleanStaleFiles = (dirPath, maxAgeMs, label, protectedNames = new Set()) =
         return 0;
     }
 };
-
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
-const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
-
+const ONE_MINUTE_MS = 60 * 1000;
 const runSafeMaintenance = (reason = 'interval') => {
-    const keepSessionFiles = new Set(['creds.json']);
-    cleanStaleFiles(sessionDir, SEVEN_DAYS_MS, `sessions-${reason}`, keepSessionFiles);
-    cleanStaleFiles(tmpDir, TWO_HOURS_MS, `tmp-${reason}`);
-    cleanStaleFiles(tempDir, TWO_HOURS_MS, `temp-${reason}`);
+    cleanStaleFiles(tmpDir, ONE_MINUTE_MS, `tmp-${reason}`);
 };
 
 runSafeMaintenance('boot');
 
 const maintenanceInterval = setInterval(() => {
-    runSafeMaintenance('6h-interval');
-}, SIX_HOURS_MS);
+    runSafeMaintenance('1m-interval');
+}, ONE_MINUTE_MS);
 maintenanceInterval.unref();
-
-let isRestarting = false;
-const gracefulRestart = (reason = 'scheduled') => {
-    if (isRestarting) return;
-    isRestarting = true;
-    console.log('\x1b[33m%s\x1b[0m', `\n[AUTO-RESTART] Menutup koneksi & restart (${reason})...`);
-
-    try {
-        if (global.conn && typeof global.conn.end === 'function') {
-            global.conn.end(new Error('Graceful restart'));
-        }
-    } catch {}
-
-    try {
-        if (global.db && typeof global.db.write === 'function') {
-            Promise.resolve(global.db.write()).catch(() => {});
-        }
-    } catch {}
-
-    try {
-        server.close(() => {});
-    } catch {}
-
-    setTimeout(() => {
-        process.exit(0);
-    }, 1500);
-};
-
-const autoRestartTimer = setTimeout(() => {
-    gracefulRestart('6h-timer');
-}, SIX_HOURS_MS);
-autoRestartTimer.unref();
 
 console.log('\x1b[33m%s\x1b[0m', '🚀 Menjalankan main.js...');
 require('./main.js');
